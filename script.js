@@ -68,7 +68,7 @@ let answersTimeout = null;
 async function init() {
     showLoading(true);
     try {
-        const res = await fetch("/api/config");
+        const res = await fetch("/api/public-config");
         if (!res.ok) throw new Error("Config endpoint unavailable");
 
         const { url, key } = await res.json();

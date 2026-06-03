@@ -1,5 +1,17 @@
-// ─── Configuración: se carga desde /api/config (variables de entorno de Vercel) ──
+// ─── Claves de sessionStorage ────────────────────────────────────────────────
+const SESSION_KEY = "admin_token";
 
+// ─── Referencias del DOM ─────────────────────────────────────────────────────
+const loginOverlay  = document.getElementById("login-overlay");
+const loginForm     = document.getElementById("login-form");
+const loginError    = document.getElementById("login-error");
+const loginSubmit   = document.getElementById("login-submit");
+const adminContent  = document.getElementById("admin-content");
+const logoutBtn     = document.getElementById("logout-btn");
+const container     = document.getElementById("questions-container");
+const loadingEl     = document.getElementById("loading");
+
+// ─── Preguntas por defecto (fallback) ────────────────────────────────────────
 const DEFAULT_QUESTIONS = [
     {
         id: 1,
@@ -38,25 +50,118 @@ const DEFAULT_QUESTIONS = [
     }
 ];
 
-// ─── Referencias del DOM ─────────────────────────────────────────────────────
-const container  = document.getElementById("questions-container");
-const loadingEl  = document.getElementById("loading");
+// ─── Autenticación ────────────────────────────────────────────────────────────
 
-// ─── Inicialización: pide config y luego carga preguntas ─────────────────────
-async function init() {
-    try {
-        const res = await fetch("/api/config");
-        if (!res.ok) throw new Error("Config endpoint unavailable");
-        const { url, key } = await res.json();
-        const supabaseClient = supabase.createClient(url, key);
-        await loadAdminData(supabaseClient);
-    } catch (err) {
-        console.error("No se pudo obtener la configuración:", err);
-        renderEditor(DEFAULT_QUESTIONS, null);
-    }
+function getStoredToken() {
+    return sessionStorage.getItem(SESSION_KEY);
 }
 
-// ─── Carga de datos del admin ─────────────────────────────────────────────────
+function storeToken(token) {
+    sessionStorage.setItem(SESSION_KEY, token);
+}
+
+function clearToken() {
+    sessionStorage.removeItem(SESSION_KEY);
+}
+
+function showLoginModal() {
+    loginOverlay.style.display = "flex";
+    adminContent.style.display = "none";
+    // Focus al primer input del formulario
+    setTimeout(() => document.getElementById("login-user").focus(), 100);
+}
+
+function showAdminPanel() {
+    loginOverlay.style.display = "none";
+    adminContent.style.display = "block";
+}
+
+function showLoginError(msg) {
+    loginError.textContent = msg;
+    loginError.classList.add("visible");
+}
+
+function hideLoginError() {
+    loginError.textContent = "";
+    loginError.classList.remove("visible");
+}
+
+loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideLoginError();
+
+    const user     = document.getElementById("login-user").value.trim();
+    const password = document.getElementById("login-pass").value;
+
+    if (!user || !password) {
+        showLoginError("Completá usuario y contraseña.");
+        return;
+    }
+
+    loginSubmit.textContent = "Verificando...";
+    loginSubmit.disabled = true;
+
+    try {
+        const res = await fetch("/api/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            showLoginError(data.error || "Error de autenticación.");
+            return;
+        }
+
+        storeToken(data.token);
+        showAdminPanel();
+        await loadAdminData(data.token);
+
+    } catch (err) {
+        console.error("Auth error:", err);
+        showLoginError("Error de red. Verificá tu conexión.");
+    } finally {
+        loginSubmit.textContent = "Ingresar";
+        loginSubmit.disabled = false;
+    }
+});
+
+logoutBtn.addEventListener("click", () => {
+    clearToken();
+    // Limpiar contraseña del formulario por seguridad
+    document.getElementById("login-pass").value = "";
+    hideLoginError();
+    showLoginModal();
+    container.innerHTML = "";
+    container.style.display = "none";
+    loadingEl.style.display = "block";
+    loadingEl.textContent = "Cargando datos de la base de datos...";
+});
+
+// ─── Carga del panel (requiere token) ────────────────────────────────────────
+
+async function getSupabaseClient(token) {
+    const res = await fetch("/api/config", {
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+
+    if (!res.ok) {
+        if (res.status === 401) {
+            // Token expirado o inválido
+            clearToken();
+            showLoginModal();
+            showLoginError("Sesión expirada. Volvé a ingresar.");
+            return null;
+        }
+        throw new Error("No se pudo obtener la configuración.");
+    }
+
+    const { url, key } = await res.json();
+    return supabase.createClient(url, key);
+}
+
 async function seedDatabase(supabaseClient) {
     try {
         const inserts = DEFAULT_QUESTIONS.map(q =>
@@ -77,8 +182,11 @@ async function seedDatabase(supabaseClient) {
     }
 }
 
-async function loadAdminData(supabaseClient) {
+async function loadAdminData(token) {
     try {
+        const supabaseClient = await getSupabaseClient(token);
+        if (!supabaseClient) return;
+
         const { data, error } = await supabaseClient
             .from("preguntas")
             .select("*")
@@ -101,17 +209,16 @@ async function loadAdminData(supabaseClient) {
             }));
             renderEditor(formatted, supabaseClient);
         } else {
-            console.log("Table is empty, seeding defaults...");
             await seedDatabase(supabaseClient);
-            setTimeout(() => loadAdminData(supabaseClient), 1000);
+            setTimeout(() => loadAdminData(token), 1000);
         }
     } catch (err) {
         console.error(err);
-        renderEditor(DEFAULT_QUESTIONS, supabaseClient);
+        renderEditor(DEFAULT_QUESTIONS, null);
     }
 }
 
-// ─── Renderizado del editor ──────────────────────────────────────────────────
+// ─── Renderizado del editor ───────────────────────────────────────────────────
 function renderEditor(questionsArray, supabaseClient) {
     loadingEl.style.display = "none";
     container.style.display = "grid";
@@ -140,40 +247,23 @@ function renderEditor(questionsArray, supabaseClient) {
                         <input type="text" name="foto" id="img-url-${q.id}" value="${q.image}" required />
                     </div>
                     <div class="image-preview">
-                        <img id="preview-${q.id}" src="${q.image}" onerror="this.src='https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=400&q=80'" />
+                        <img id="preview-${q.id}" src="${q.image}"
+                            onerror="this.src='https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=400&q=80'" />
                     </div>
                 </div>
 
                 <div class="options-group">
-                    <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted);">Opciones y Respuesta Correcta (Seleccioná la correcta)</label>
-                    
+                    <label style="font-size: 0.85rem; font-weight: 700; color: var(--muted);">
+                        Opciones y Respuesta Correcta (Seleccioná la correcta)
+                    </label>
+                    ${[0,1,2,3].map(i => `
                     <div class="option-edit-row">
                         <label class="correct-radio-label">
-                            <input type="radio" name="correcta-${q.id}" value="0" ${q.correctIndex === 0 ? "checked" : ""} />
+                            <input type="radio" name="correcta-${q.id}" value="${i}" ${q.correctIndex === i ? "checked" : ""} />
                         </label>
-                        <input type="text" name="opcion_1" value="${q.options[0].replace(/"/g, '&quot;')}" placeholder="Opción A" required />
-                    </div>
-
-                    <div class="option-edit-row">
-                        <label class="correct-radio-label">
-                            <input type="radio" name="correcta-${q.id}" value="1" ${q.correctIndex === 1 ? "checked" : ""} />
-                        </label>
-                        <input type="text" name="opcion_2" value="${q.options[1].replace(/"/g, '&quot;')}" placeholder="Opción B" required />
-                    </div>
-
-                    <div class="option-edit-row">
-                        <label class="correct-radio-label">
-                            <input type="radio" name="correcta-${q.id}" value="2" ${q.correctIndex === 2 ? "checked" : ""} />
-                        </label>
-                        <input type="text" name="opcion_3" value="${q.options[2].replace(/"/g, '&quot;')}" placeholder="Opción C" required />
-                    </div>
-
-                    <div class="option-edit-row">
-                        <label class="correct-radio-label">
-                            <input type="radio" name="correcta-${q.id}" value="3" ${q.correctIndex === 3 ? "checked" : ""} />
-                        </label>
-                        <input type="text" name="opcion_4" value="${q.options[3].replace(/"/g, '&quot;')}" placeholder="Opción D" required />
-                    </div>
+                        <input type="text" name="opcion_${i+1}" value="${q.options[i].replace(/"/g, '&quot;')}"
+                            placeholder="Opción ${String.fromCharCode(65+i)}" required />
+                    </div>`).join("")}
                 </div>
 
                 <div class="btn-container">
@@ -195,8 +285,8 @@ function renderEditor(questionsArray, supabaseClient) {
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!supabaseClient) {
-                document.getElementById(`status-${q.id}`).textContent = "✗ Sin conexión a Supabase.";
                 document.getElementById(`status-${q.id}`).className = "status-msg error";
+                document.getElementById(`status-${q.id}`).textContent = "✗ Sin conexión a Supabase.";
                 return;
             }
             await saveQuestion(q.id, form, supabaseClient);
@@ -204,7 +294,7 @@ function renderEditor(questionsArray, supabaseClient) {
     });
 }
 
-// ─── Guardar pregunta en Supabase ────────────────────────────────────────────
+// ─── Guardar pregunta ────────────────────────────────────────────────────────
 async function saveQuestion(id, form, supabaseClient) {
     const btn    = document.getElementById(`save-btn-${id}`);
     const status = document.getElementById(`status-${id}`);
@@ -254,4 +344,13 @@ async function saveQuestion(id, form, supabaseClient) {
 }
 
 // ─── Arranque ────────────────────────────────────────────────────────────────
-document.addEventListener("DOMContentLoaded", init);
+document.addEventListener("DOMContentLoaded", () => {
+    const storedToken = getStoredToken();
+    if (storedToken) {
+        // Intentar usar sesión existente
+        showAdminPanel();
+        loadAdminData(storedToken);
+    } else {
+        showLoginModal();
+    }
+});

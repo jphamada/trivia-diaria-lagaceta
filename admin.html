@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Panel de Administración - Trivia Mundial</title>
     <meta name="description" content="Panel de administración interna de preguntas para la Trivia Mundial de LA GACETA." />
-    <!-- Evitar indexación del panel de admin por buscadores -->
     <meta name="robots" content="noindex, nofollow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,6 +13,7 @@
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
+        /* ─── Admin Shell ─────────────────────────────────────────── */
         .admin-shell {
             max-width: 1000px;
             margin: 0 auto;
@@ -27,6 +27,8 @@
             margin-bottom: 30px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             padding-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         header h1 {
@@ -46,9 +48,7 @@
             transition: opacity 0.2s;
         }
 
-        .back-link:hover {
-            opacity: 0.8;
-        }
+        .back-link:hover { opacity: 0.8; }
 
         .questions-grid {
             display: grid;
@@ -57,12 +57,8 @@
         }
 
         @media (min-width: 768px) {
-            .questions-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .question-card:first-child {
-                grid-column: span 2;
-            }
+            .questions-grid { grid-template-columns: repeat(2, 1fr); }
+            .question-card:first-child { grid-column: span 2; }
         }
 
         .question-card {
@@ -109,9 +105,7 @@
             gap: 10px;
         }
 
-        .option-edit-row input[type="text"] {
-            flex: 1;
-        }
+        .option-edit-row input[type="text"] { flex: 1; }
 
         .correct-radio-label {
             display: flex;
@@ -124,11 +118,10 @@
             cursor: pointer;
             transition: all 0.2s ease;
             background: rgba(255, 255, 255, 0.05);
+            flex-shrink: 0;
         }
 
-        .correct-radio-label input {
-            display: none;
-        }
+        .correct-radio-label input { display: none; }
 
         .correct-radio-label::after {
             content: "✗";
@@ -161,17 +154,12 @@
             background: linear-gradient(135deg, var(--accent) 0%, #E50000 100%);
             box-shadow: 0 8px 16px rgba(94, 23, 235, 0.25);
             cursor: pointer;
-            transition: transform 0.1s;
+            transition: transform 0.1s, opacity 0.15s;
         }
 
-        .save-btn:active {
-            transform: translateY(1px);
-        }
-
-        .save-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        .save-btn:hover { opacity: 0.9; }
+        .save-btn:active { transform: translateY(1px); }
+        .save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
         .status-msg {
             font-size: 0.9rem;
@@ -180,13 +168,8 @@
             min-height: 20px;
         }
 
-        .status-msg.success {
-            color: var(--success);
-        }
-
-        .status-msg.error {
-            color: var(--error);
-        }
+        .status-msg.success { color: var(--success); }
+        .status-msg.error   { color: var(--error); }
 
         .image-preview {
             width: 100%;
@@ -202,34 +185,164 @@
             height: 100%;
             object-fit: cover;
         }
+
+        /* ─── Botón Cerrar Sesión ────────────────────────────────── */
+        .logout-btn {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 8px 18px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--muted);
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .logout-btn:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* ─── Modal de Login ─────────────────────────────────────── */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 28px;
+            padding: 40px 36px;
+            box-shadow: 0 32px 64px rgba(0, 0, 0, 0.6);
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            animation: slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-logo {
+            font-size: 2.4rem;
+            text-align: center;
+            margin-bottom: -8px;
+        }
+
+        .login-card h2 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin: 0;
+        }
+
+        .login-card .eyebrow {
+            text-align: center;
+            margin: 0;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .login-error {
+            display: none;
+            background: rgba(229, 0, 0, 0.15);
+            border: 1px solid rgba(229, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--error);
+            text-align: center;
+        }
+
+        .login-error.visible { display: block; }
+
+        .login-submit {
+            width: 100%;
+            border: 0;
+            border-radius: 14px;
+            padding: 15px 20px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent) 0%, #E50000 100%);
+            box-shadow: 0 10px 20px rgba(94, 23, 235, 0.3);
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.1s;
+            margin-top: 6px;
+        }
+
+        .login-submit:hover { opacity: 0.9; }
+        .login-submit:active { transform: translateY(1px); }
+        .login-submit:disabled { opacity: 0.5; cursor: not-allowed; }
     </style>
 </head>
 
 <body>
-    <div class="admin-shell">
+
+    <!-- ─── Modal de Login ─────────────────────────────────────────── -->
+    <div class="login-overlay" id="login-overlay" role="dialog" aria-modal="true" aria-label="Inicio de sesión">
+        <div class="login-card">
+            <div class="login-logo" aria-hidden="true">🔐</div>
+            <p class="eyebrow">Panel seguro</p>
+            <h2>Administración</h2>
+            <form class="login-form" id="login-form" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label for="login-user">Usuario</label>
+                    <input type="text" id="login-user" name="user" autocomplete="username"
+                        placeholder="Tu usuario" required />
+                </div>
+                <div class="form-group">
+                    <label for="login-pass">Contraseña</label>
+                    <input type="password" id="login-pass" name="password" autocomplete="current-password"
+                        placeholder="Tu contraseña" required />
+                </div>
+                <div class="login-error" id="login-error" aria-live="polite"></div>
+                <button type="submit" class="login-submit" id="login-submit">Ingresar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── Panel de Admin ─────────────────────────────────────────── -->
+    <div class="admin-shell" id="admin-content" style="display:none;">
         <header>
             <div>
                 <a href="index.html" class="back-link">← Ir a la Trivia</a>
                 <h1>Administración de Preguntas</h1>
             </div>
-            <p class="score-chip" style="margin: 0;">5 Preguntas</p>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <p class="score-chip" style="margin: 0;">5 Preguntas</p>
+                <button class="logout-btn" id="logout-btn" type="button">Cerrar sesión</button>
+            </div>
         </header>
 
         <main>
             <div id="loading" style="text-align: center; padding: 40px; font-size: 1.2rem; font-weight: 700;">
                 Cargando datos de la base de datos...
             </div>
-
-            <div class="questions-grid" id="questions-container" style="display: none;">
-                <!-- Formulario por cada una de las 5 preguntas -->
-                <!-- Se generarán dinámicamente con JavaScript -->
-            </div>
+            <div class="questions-grid" id="questions-container" style="display: none;"></div>
         </main>
 
         <p class="credits">Desarrollada por LA GACETA - 2026</p>
     </div>
 
-    <script src="admin-script.js"></script>
+    <script src="admin-script.js" defer></script>
 </body>
 
 </html>
