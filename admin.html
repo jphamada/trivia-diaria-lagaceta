@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Panel de Administración - Trivia Mundial</title>
+    <meta name="description" content="Panel de administración interna de preguntas para la Trivia Mundial de LA GACETA." />
+    <!-- Evitar indexación del panel de admin por buscadores -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+        .admin-shell {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #fff 0%, var(--muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-link {
+            color: var(--accent-dark);
+            text-decoration: none;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.2s;
+        }
+
+        .back-link:hover {
+            opacity: 0.8;
+        }
+
+        .questions-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .questions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .question-card:first-child {
+                grid-column: span 2;
+            }
+        }
+
+        .question-card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-number {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            background: var(--surface-strong);
+            color: var(--accent-dark);
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 0.9rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .options-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-edit-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .option-edit-row input[type="text"] {
+            flex: 1;
+        }
+
+        .correct-radio-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .correct-radio-label input {
+            display: none;
+        }
+
+        .correct-radio-label::after {
+            content: "✗";
+            font-weight: 800;
+            color: var(--error);
+        }
+
+        .correct-radio-label:has(input:checked) {
+            background: rgba(204, 255, 0, 0.2);
+            border-color: var(--accent-dark);
+        }
+
+        .correct-radio-label:has(input:checked)::after {
+            content: "✓";
+            color: var(--accent-dark);
+        }
+
+        .btn-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .save-btn {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px 24px;
+            font-weight: 800;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent) 0%, #E50000 100%);
+            box-shadow: 0 8px 16px rgba(94, 23, 235, 0.25);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .save-btn:active {
+            transform: translateY(1px);
+        }
+
+        .save-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-msg {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-top: 5px;
+            min-height: 20px;
+        }
+
+        .status-msg.success {
+            color: var(--success);
+        }
+
+        .status-msg.error {
+            color: var(--error);
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 140px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #111;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-shell">
+        <header>
+            <div>
+                <a href="index.html" class="back-link">← Ir a la Trivia</a>
+                <h1>Administración de Preguntas</h1>
+            </div>
+            <p class="score-chip" style="margin: 0;">5 Preguntas</p>
+        </header>
+
+        <main>
+            <div id="loading" style="text-align: center; padding: 40px; font-size: 1.2rem; font-weight: 700;">
+                Cargando datos de la base de datos...
+            </div>
+
+            <div class="questions-grid" id="questions-container" style="display: none;">
+                <!-- Formulario por cada una de las 5 preguntas -->
+                <!-- Se generarán dinámicamente con JavaScript -->
+            </div>
+        </main>
+
+        <p class="credits">Desarrollada por LA GACETA - 2026</p>
+    </div>
+
+    <script src="admin-script.js"></script>
+</body>
+
+</html>

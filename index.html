@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Trivia Mundial 2026 - LA GACETA</title>
+    <meta name="description" content="Poné a prueba tus conocimientos del Mundial 2026. 5 preguntas para conocer tu nivel de fanatismo. Desarrollado por LA GACETA." />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph para compartir en redes sociales -->
+    <meta property="og:title" content="Trivia Mundial 2026 - LA GACETA" />
+    <meta property="og:description" content="¿Cuánto sabés del Mundial 2026? Jugá la trivia de LA GACETA." />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+
+    <!-- Supabase cargado antes del body para disponibilidad en script.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+
+<body>
+    <main class="app-shell" id="app-shell">
+
+        <!-- Estado de carga inicial -->
+        <div class="loading-overlay" id="loading-overlay" aria-live="polite" aria-label="Cargando preguntas">
+            <div class="loading-spinner"></div>
+            <p>Cargando trivia...</p>
+        </div>
+
+        <section class="screen screen--active" id="start-screen">
+            <div class="hero-image" aria-hidden="true">
+                <img src="images/01.jpg"
+                    alt="Imagen ilustrativa del Mundial"
+                    loading="eager"
+                    width="900" height="600" />
+            </div>
+            <div class="panel">
+                <p class="eyebrow">Trivia interactiva</p>
+                <h1>¿Cuánto sabés del Mundial 2026?</h1>
+                <p class="lead">
+                    Poné a prueba tus conocimientos. Si leíste todas las notas de LA GACETA sobre el Mundial, seguro vas
+                    a saber todas las respuestas.
+                </p>
+                <button class="primary-btn" id="start-button" type="button" aria-label="Comenzar la trivia">Comenzar</button>
+                <p class="credits">Desarrollada por LA GACETA - 2026</p>
+            </div>
+        </section>
+
+        <section class="screen" id="quiz-screen" aria-label="Pantalla de preguntas">
+            <div class="hero-image hero-image--small" aria-hidden="true">
+                <img id="quiz-hero-img"
+                    src=""
+                    alt="Imagen de la pregunta"
+                    loading="lazy"
+                    width="900" height="400" />
+            </div>
+
+            <div class="panel panel--quiz">
+                <div class="topbar">
+                    <span class="progress-label" id="progress-label" aria-live="polite">Pregunta 1 de 5</span>
+                    <span class="score-chip" id="score-chip">Aciertos: 0</span>
+                </div>
+
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+
+                <div class="question-block">
+                    <h2 id="question-text"></h2>
+                    <div class="options" id="options-container" role="group" aria-label="Opciones de respuesta"></div>
+                </div>
+
+                <p class="feedback" id="feedback" aria-live="polite" aria-atomic="true"></p>
+            </div>
+        </section>
+
+        <section class="screen" id="lose-screen" aria-label="Pantalla de resultado final">
+            <div class="hero-image" aria-hidden="true">
+                <img src="images/01.jpg" alt="" loading="lazy" width="900" height="600" />
+            </div>
+            <div class="panel">
+                <p class="eyebrow">Resultado final</p>
+                <h2>Lo siento, no completaste de forma correcta todas las preguntas</h2>
+                <p class="final-score" id="lose-score"></p>
+                <button class="primary-btn" id="restart-button" type="button">Volver a jugar</button>
+                <p class="credits">Desarrollada por LA GACETA - 2026</p>
+            </div>
+        </section>
+
+        <section class="screen" id="win-screen" aria-label="Pantalla de victoria">
+            <div class="hero-image" aria-hidden="true">
+                <img src="images/01.jpg" alt="" loading="lazy" width="900" height="600" />
+            </div>
+            <div class="panel">
+                <p class="eyebrow">¡Felicitaciones!</p>
+                <h2>¡Completaste la trivia con éxito!</h2>
+                <p class="lead">Respondiste todas las preguntas de forma correcta.</p>
+                <button class="primary-btn" id="restart-button-win" type="button">Volver a jugar</button>
+                <p class="credits">Desarrollada por LA GACETA - 2026</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="script.js" defer></script>
+</body>
+
+</html>
